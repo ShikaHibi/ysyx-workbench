@@ -14,10 +14,17 @@
 ***************************************************************************************/
 
 #include <isa.h>
+
+#include <utils.h>
+
 #include <cpu/cpu.h>
 #include <readline/readline.h>
 #include <readline/history.h>
 #include "sdb.h"
+
+#include <memory/vaddr.h>
+#include <memory/paddr.h>
+
 
 static int is_batch_mode = false;
 
@@ -49,11 +56,64 @@ static int cmd_c(char *args) {
 
 
 static int cmd_q(char *args) {
+	nemu_state.state = NEMU_QUIT;
   return -1;
 }
 
 static int cmd_help(char *args);
 
+
+static int cmd_si(char *args)
+{
+	char *arg = strtok(NULL," ");
+
+	if(arg == NULL) cpu_exec(1);
+	else{
+		int n = atoi(arg);
+
+		if(n == 0) return 0;
+		
+		cpu_exec(n);	
+	}	
+	return 0;
+}
+
+static int cmd_info(char *args)
+{
+	char *arg = strtok(NULL," ");
+
+	if(strcmp(arg,"r") == 0)
+		isa_reg_display();
+
+	return 0;
+}
+
+static int cmd_x(char *args)
+{
+	char *n = strtok(NULL," ");
+	char *arg = strtok(NULL," ");
+
+	int N = atoi(n);
+	vaddr_t EXPR = strtol(arg,NULL,16);
+
+	int count = 0;
+
+	for(int i = 0;i < N;i++){
+		word_t data = vaddr_read(EXPR, 4);
+		printf("0x%08x\t",data);
+	  EXPR += 4;
+		count ++;
+
+		if(count == 4 || i==N-1){
+			printf("\n");
+			count = 0;
+		}
+	}
+
+	return 0;
+}
+
+	
 static struct {
   const char *name;
   const char *description;
@@ -64,7 +124,9 @@ static struct {
   { "q", "Exit NEMU", cmd_q },
 
   /* TODO: Add more commands */
-
+	{"si","单步执行",cmd_si},
+	{"info","打印寄存器",cmd_info},
+	{"x","扫描内存",cmd_x},
 };
 
 #define NR_CMD ARRLEN(cmd_table)
