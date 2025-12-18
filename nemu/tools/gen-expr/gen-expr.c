@@ -31,9 +31,68 @@ static char *code_format =
 "  return 0; "
 "}";
 
-static void gen_rand_expr() {
-  buf[0] = '\0';
+
+int offset = 0;
+
+uint32_t choose(uint32_t n){
+	return rand() % n; //0~n-1
 }
+
+void gen_num(){
+	int num = 0;
+	while(1){
+		num = rand() % 100;
+	if(num!=0) break;
+	}
+
+	int r=num/10;
+	int type = 0;
+	char c_num1 = num/10 + '0';
+	char c_num2 = num%10 + '0';
+
+	if(r==0) type = 1;
+	else type = 2;
+
+	while(type){
+		if(type==2){ 
+			buf[offset] = c_num1;
+		  offset++;
+			type--;
+		}else{
+			buf[offset] = c_num2;
+			offset++;
+			type--;
+		}
+	}
+}
+
+void gen(char c){
+	buf[offset] = c;
+	offset++;
+}
+
+void gen_rand_op(){
+	char op[4] = {'+', '-', '*', '/'};
+
+	int n = rand() % 4;
+	buf[offset] = op[n];
+	offset++;
+}
+
+static void gen_rand_expr() {
+	if(offset > 65000){
+		gen_num();
+		return;
+	}
+
+  switch (choose(3)) {
+    case 0: gen_num(); break;
+    case 1: gen('('); gen_rand_expr(); gen(')'); break;
+    default: gen_rand_expr(); gen_rand_op(); gen_rand_expr(); break;
+  }
+}
+
+
 
 int main(int argc, char *argv[]) {
   int seed = time(0);
@@ -44,6 +103,10 @@ int main(int argc, char *argv[]) {
   }
   int i;
   for (i = 0; i < loop; i ++) {
+
+		offset = 0;
+		memset(buf, 0, sizeof(buf));
+
     gen_rand_expr();
 
     sprintf(code_buf, code_format, buf);
@@ -53,7 +116,7 @@ int main(int argc, char *argv[]) {
     fputs(code_buf, fp);
     fclose(fp);
 
-    int ret = system("gcc /tmp/.code.c -o /tmp/.expr");
+    int ret = system("gcc -Wall -Werror -Wdiv-by-zero /tmp/.code.c -o /tmp/.expr >/dev/null 2>&1");
     if (ret != 0) continue;
 
     fp = popen("/tmp/.expr", "r");

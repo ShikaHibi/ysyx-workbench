@@ -26,6 +26,9 @@
 #include <memory/paddr.h>
 
 
+#include "watchpoint.h"
+
+
 static int is_batch_mode = false;
 
 void init_regex();
@@ -84,6 +87,9 @@ static int cmd_info(char *args)
 
 	if(strcmp(arg,"r") == 0)
 		isa_reg_display();
+	else if(strcmp(arg,"w") == 0)
+		display_wp();
+	else printf("no such arg");
 
 	return 0;
 }
@@ -91,17 +97,20 @@ static int cmd_info(char *args)
 static int cmd_x(char *args)
 {
 	char *n = strtok(NULL," ");
-	char *arg = strtok(NULL," ");
+	char *EXPR = strtok(NULL," ");
+	bool success;
 
+	uint32_t result = expr(EXPR,&success);
+	if(!success) printf("error!");
+ 
 	int N = atoi(n);
-	vaddr_t EXPR = strtol(arg,NULL,16);
 
 	int count = 0;
 
 	for(int i = 0;i < N;i++){
-		word_t data = vaddr_read(EXPR, 4);
+		uint32_t data = vaddr_read(result, 4);
 		printf("0x%08x\t",data);
-	  EXPR += 4;
+	  result += 4;
 		count ++;
 
 		if(count == 4 || i==N-1){
@@ -113,6 +122,43 @@ static int cmd_x(char *args)
 	return 0;
 }
 
+static int cmd_p(char *args)
+{
+	char *EXPR = strtok(NULL," ");
+	bool success;
+	 
+	uint32_t result = expr(EXPR,&success);
+	if(!success) printf("error!");
+	else printf("%u\n",result);
+
+	return 0;
+}
+
+static int cmd_w(char *args)
+{
+	char *EXPR = strtok(NULL," ");
+	bool success;	
+
+	uint32_t result = expr(EXPR,&success);
+  if(!success) printf("error");
+  else{ 
+		set(EXPR,result);
+	}		
+  return 0;
+}
+
+static int cmd_d(char *args){
+	if(args == NULL){
+    printf("unknow arg\n");
+    return 0;
+  }
+  char *arg = strtok(NULL," ");
+  int n = strtol(arg, NULL, 10);
+
+	delete_wp(n);
+
+  return 0;
+}
 	
 static struct {
   const char *name;
@@ -125,8 +171,11 @@ static struct {
 
   /* TODO: Add more commands */
 	{"si","单步执行",cmd_si},
-	{"info","打印寄存器",cmd_info},
+	{"info","打印状态",cmd_info},
 	{"x","扫描内存",cmd_x},
+	{"p","表达式求值",cmd_p},
+	{"w","设置监视点",cmd_w},
+	{"d","删除监视点",cmd_d},
 };
 
 #define NR_CMD ARRLEN(cmd_table)

@@ -22,6 +22,8 @@ typedef struct watchpoint {
   struct watchpoint *next;
 
   /* TODO: Add more members if necessary */
+	char expr[128];
+	uint32_t old_val;
 
 } WP;
 
@@ -40,4 +42,92 @@ void init_wp_pool() {
 }
 
 /* TODO: Implement the functionality of watchpoint */
+WP* new_wp(){
+  if(free_ == NULL){
+    assert(0);
+  }
 
+  WP* t = free_;
+  free_ = free_->next;
+
+  t->next = head;
+  head = t;
+
+  return t;
+}
+
+void free_wp(WP *wp){  //链表删除改为闲置
+  if(wp->next == NULL){  //唯一
+    wp->next = free_;
+    free_ = wp;
+    head = NULL;
+    return;
+  }
+  else if(wp->next != NULL && wp == head){  //头
+    head = wp->next;
+    wp->next = free_;
+    free_ = wp;
+    return;
+  }
+
+  WP *t = head;
+  while(t->next){
+    if(t->next == wp) break;
+    t = t->next;
+  }
+  t->next = wp->next;
+  wp->next = free_;
+  free_ = wp;
+}
+
+void set(char *EXPR,uint32_t val){
+	WP *n = new_wp();
+	n->old_val = val;
+	strcpy(n->expr,EXPR); //strcpy要的是指向有效内存的地址！
+}
+
+void delete_wp(int n){
+	WP *t = head;
+  if(t != NULL){
+		while(t->NO != n)
+      t = t->next;
+
+		if(t == NULL)
+			printf("no exist\n");
+		else
+			free_wp(t);
+	}
+  else printf("no exist.\n");
+}
+
+void display_wp(){
+		WP *t = head;
+		if(t == NULL)
+			printf("No watchpoint\n");
+		else{
+			while(t != NULL){
+				printf("%d\t%s\t%u\n", t->NO, t->expr, t->old_val);
+				t = t->next;
+			}
+		}
+}
+
+void scan(){
+  WP *t = head;
+
+  while(t != NULL){
+    bool success;
+    uint32_t  new_val = expr(t->expr,&success);
+
+    if(new_val != t->old_val){
+			printf("Watchpoint NO.%d: %s change\n",t->NO,t->expr);
+      printf("old_value = %u\n", t->old_val);
+      printf("new_value = %u\n", new_val);
+      t->old_val = new_val;
+
+      nemu_state.state = NEMU_STOP;
+      break;
+    }
+    t = t->next;
+  }
+}
