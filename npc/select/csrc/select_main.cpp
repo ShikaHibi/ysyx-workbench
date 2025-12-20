@@ -9,21 +9,20 @@ int main(int argc, char**argv) {
 
   Vselect* top= new Vselect;
 
-  // 3. 绑定引脚（关键：必须在nvboard_init前执行，将RTL信号与NVBoard引脚关联）
-  nvboard_bind_all_pins(top);  // 调用自动生成的绑定函数（或手动绑定函数）
+  nvboard_bind_all_pins(top);
 
-  nvboard_init();
+	nvboard_init();
 
   while (1) {  
 
-    top->eval();  // Verilator的评估函数，更新RTL内部状态和输出端口（L1）
+    top->eval();
 
-    nvboard_update();  // 核心：刷新窗口显示，处理输入事件（如鼠标点击开关）
+    nvboard_update();
 
   }
 
-  nvboard_quit();  // 销毁NVBoard窗口和资源
-  delete top;      // 释放RTL模块实例
+  nvboard_quit();
+  delete top;   
   return 0;
 }
 

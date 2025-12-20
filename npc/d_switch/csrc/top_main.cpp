@@ -9,20 +9,20 @@ int main(int argc, char**argv) {
 
   Vtop *dut = new Vtop;
 
-  // 3. 绑定引脚（关键：必须在nvboard_init前执行，将RTL信号与NVBoard引脚关联）
-  nvboard_bind_all_pins(dut);  // 调用自动生成的绑定函数（或手动绑定函数）
+  //绑定引脚
+  nvboard_bind_all_pins(dut);  
 
   nvboard_init();
 
   while (1) {  
 
-    dut->eval();  // Verilator的评估函数，更新RTL内部状态和输出端口（L1）
+    dut->eval();  //更新RTL内部状态和输出端口（L1）
 
-    nvboard_update();  // 核心：刷新窗口显示，处理输入事件（如鼠标点击开关）
+    nvboard_update();  // 刷新窗口显示，处理输入事件
 
   }
 
-  nvboard_quit();  // 销毁NVBoard窗口和资源
-  delete dut;      // 释放RTL模块实例
+  nvboard_quit();  
+  delete dut;     
   return 0;
 }

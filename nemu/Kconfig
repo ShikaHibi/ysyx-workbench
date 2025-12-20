@@ -13,6 +13,20 @@ config ISA_loongarch32r
   bool "loongarch32r"
 endchoice
 
+
+
+
+menu "Watchpoint Configuration"
+  config CONFIG_WATCHPOINT
+    bool "Enable Watchpoint Support" 
+    default y 
+    
+endmenu
+
+
+
+
+
 config ISA
   string
   default "x86" if ISA_x86

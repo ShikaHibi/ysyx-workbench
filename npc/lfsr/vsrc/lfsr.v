@@ -12,7 +12,7 @@ module lfsr(
 
 	always @(*) begin
     case (s/16)
-        8'h0: seg1 = ~8'b11111101;  // 0：a~f亮，g灭
+        8'h0: seg1 = ~8'b11111100;  // 0：a~f亮，g灭
         8'h1: seg1 = ~8'b01100000;  // 1：b~c亮
         8'h2: seg1 = ~8'b11011010;  // 2：a~b,d~e,g亮
         8'h3: seg1 = ~8'b11110010;  // 3：a~b,c~d,g亮
@@ -31,7 +31,7 @@ module lfsr(
     endcase
     
 		case (s%16)
-        8'h0: seg0 = ~8'b11111101;  // 0：a~f亮，g灭
+        8'h0: seg0 = ~8'b11111100;  // 0：a~f亮，g灭
         8'h1: seg0 = ~8'b01100000;  // 1：b~c亮
         8'h2: seg0 = ~8'b11011010;  // 2：a~b,d~e,g亮
         8'h3: seg0 = ~8'b11110010;  // 3：a~b,c~d,g亮

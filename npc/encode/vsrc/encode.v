@@ -1,8 +1,8 @@
-module encode(
+module encode(  // 8-3高位优先译码器
   input  [7:0] x,
-  input  en,
+  input  en,//使能
   output reg [2:0]y,
-	output reg in,
+	output reg in,//输入指示灯
 	output reg [7:0]seg0
 	);
 
@@ -12,7 +12,7 @@ module encode(
 		in = 0;
     if (en) begin
       y = 0;
-      for( i = 0; i <= 7; i = i+1)
+      for( i = 0; i <= 7; i = i+1)//从低位开始
 				if(x[i] == 1) begin
 				 	y = i[2:0];
 					in = 1;

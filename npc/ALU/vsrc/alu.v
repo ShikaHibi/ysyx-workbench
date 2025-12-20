@@ -1,16 +1,16 @@
-module alu (
+module alu (//操作数是补码！
     input  wire [3:0]  a,
     input  wire [3:0]  b,
     input  wire [2:0]  s,
     output reg [3:0]   y,
-    output reg         zero,
-    output reg         over,
-    output reg         c 
+    output reg         zero,//结果为零
+    output reg         over,//溢出
+    output reg         c  //进位
 );
 
 	wire [3:0] b_neg;
-	assign b_neg = ~b + 1'b1;
-
+	assign b_neg = ~b + 1'b1;//补码
+	
 	always@(*)begin
 		case(s)
 			3'b000:begin
@@ -20,7 +20,8 @@ module alu (
 			end
 			3'b001:begin
 				{c, y} = a + b_neg;
-				over = (a[3] == b_neg[3]) && (y[3] != a[3]);  
+				c = ~c;
+				over = (a[3] != b[3]) && (y[3] != a[3]);  
 				zero = (y == 4'b0000);
 			end
 			3'b010:begin
@@ -48,7 +49,7 @@ module alu (
 				zero = (y == 4'b0000);
 			end
 			3'b110:begin
-				if(a[3] & ~b[3]) y=4'b0001;
+				if(a[3] & ~b[3]) y=4'b0001;//a>b-->1
 				else if(a[3]^~b[3])
 					y=((a[3]==1)? b[2:0]<a[2:0]:b[2:0]>a[2:0])? 4'b0001:4'b0000;
 				else y=4'b000;

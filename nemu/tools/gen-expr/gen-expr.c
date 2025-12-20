@@ -31,6 +31,8 @@ static char *code_format =
 "  return 0; "
 "}";
 
+//定义最大递归深度
+#define MAX_DEPTH 100
 
 int offset = 0;
 
@@ -79,20 +81,18 @@ void gen_rand_op(){
 	offset++;
 }
 
-static void gen_rand_expr() {
-	if(offset > 65000){
+static void gen_rand_expr(int depth) {
+	if(offset > 65000 || depth >= MAX_DEPTH){ 
 		gen_num();
 		return;
 	}
 
   switch (choose(3)) {
     case 0: gen_num(); break;
-    case 1: gen('('); gen_rand_expr(); gen(')'); break;
-    default: gen_rand_expr(); gen_rand_op(); gen_rand_expr(); break;
+    case 1: gen('('); gen_rand_expr(depth + 1); gen(')'); break;
+    default: gen_rand_expr(depth + 1); gen_rand_op(); gen_rand_expr(depth + 1); break;
   }
 }
-
-
 
 int main(int argc, char *argv[]) {
   int seed = time(0);
@@ -107,7 +107,7 @@ int main(int argc, char *argv[]) {
 		offset = 0;
 		memset(buf, 0, sizeof(buf));
 
-    gen_rand_expr();
+    gen_rand_expr(0);
 
     sprintf(code_buf, code_format, buf);
 
@@ -116,7 +116,7 @@ int main(int argc, char *argv[]) {
     fputs(code_buf, fp);
     fclose(fp);
 
-    int ret = system("gcc -Wall -Werror -Wdiv-by-zero /tmp/.code.c -o /tmp/.expr >/dev/null 2>&1");
+    int ret = system("gcc -Wall -Werror -Wdiv-by-zero /tmp/.code.c -o /tmp/.expr >/dev/null 2>&1"); //开启 -Wall -Werror,将除0警告转为编译错误
     if (ret != 0) continue;
 
     fp = popen("/tmp/.expr", "r");

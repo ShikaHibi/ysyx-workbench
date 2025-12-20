@@ -113,7 +113,7 @@ static bool make_token(char *e) {
          */
 
 				if(rules[i].token_type == 256)
-				 	break;
+				 	continue;
 
 				tokens[nr_token].type = rules[i].token_type;
 
@@ -212,7 +212,7 @@ bool check_parentheses(int p, int q){
 }
 
 
-uint32_t eval(int p,int q,bool *success) {
+int eval(int p,int q,bool *success) {
 	*success = true;
   if (p > q){
     /* Bad expression */
@@ -259,14 +259,14 @@ uint32_t eval(int p,int q,bool *success) {
 		
 		bool s1,s2;
 
-		uint32_t val1 = eval(p, op - 1, &s1);
-    uint32_t val2 = eval(op + 1, q, &s2);
+		int val1 = eval(p, op - 1, &s1);
+    int val2 = eval(op + 1, q, &s2);
 
 		if(!s2){
 			*success = false;
 			return 0;
 		}
-		if(!s1){
+		if(!s1){  //前面没运算了
 			switch(tokens[op].type){
 				case TK_POS: return val2;
 				case TK_NEG: return -val2;

@@ -27,7 +27,7 @@ void isa_reg_display() {
 	int count = 0;
 
 	for(int i = 0; i < 32; i++){
-		printf("%s\t0x%d  \t",reg_name(i),gpr(i));
+		printf("%s\t0x%08x  \t",reg_name(i),gpr(i));
 		
 		count++;
 		if(count == 4){

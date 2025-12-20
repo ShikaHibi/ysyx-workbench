@@ -12,10 +12,10 @@ module ps2_keyboard(clk,resetn,ps2_clk,ps2_data,o_seg0,o_seg1,o_seg2,o_seg3,o_se
 		reg f;
 
     always @(posedge clk) begin
-        ps2_clk_sync <=  {ps2_clk_sync[1:0],ps2_clk};
+        ps2_clk_sync <=  {ps2_clk_sync[1:0],ps2_clk};//延迟3个clk，避免亚稳态
     end
 
-    wire sampling = ps2_clk_sync[2] & ~ps2_clk_sync[1];
+    wire sampling = ps2_clk_sync[2] & ~ps2_clk_sync[1];//下降沿有效
 
     always @(posedge clk) begin
         if (resetn == 0) begin // reset
@@ -23,27 +23,27 @@ module ps2_keyboard(clk,resetn,ps2_clk,ps2_data,o_seg0,o_seg1,o_seg2,o_seg3,o_se
         end
         else begin
             if (sampling) begin
-              if (count == 4'd10) begin
-                if ((buffer[0] == 0) &&  // start bit
-                    (ps2_data)       &&  // stop bit
-                    (^buffer[9:1])) begin      // odd  parity
-                    $display("receive %x", buffer[8:1]);
+              if (count == 4'd10) begin //接收10位数据帧
+                if ((buffer[0] == 0) &&
+                    (ps2_data) &&
+                    (^buffer[9:1])) begin 
+										// 数据帧合法性：起始位=0 + 停止位=1 + 奇校验
 
-										if(buffer[8:1]==8'hf0)begin
+										if(buffer[8:1]==8'hf0)begin //释放码
 											scan_code<=0;
 											f<=1;
-											count8 <= count8 + 8'b1;
+											count8 <= count8 + 8'b1;//记录按键次数
 										end else if(f==1)begin
 											scan_code<=0;
 											f<=0;
 										end else
-										scan_code <= buffer[8:1];
+										scan_code <= buffer[8:1];//储存扫描码
 
                 end
-                count <= 0;     // for next
+                count <= 0;
               end else begin
-                buffer[count] <= ps2_data;  // store ps2_data
-                count <= count + 3'b1;
+                buffer[count] <= ps2_data;  //储存ps2_data
+                count <= count + 4'b1;
               end
             end
         end
@@ -61,7 +61,7 @@ module ps2_keyboard(clk,resetn,ps2_clk,ps2_data,o_seg0,o_seg1,o_seg2,o_seg3,o_se
         8'h3D: ascii_code = 8'h37; // 7
         8'h3E: ascii_code = 8'h38; // 8
         8'h46: ascii_code = 8'h39; // 9
-        // 字母键（扫描码→ASCII：0x41-0x5A）
+
         8'h1C: ascii_code = 8'h41; // A
         8'h32: ascii_code = 8'h42; // B
         8'h21: ascii_code = 8'h43; // C
@@ -88,123 +88,123 @@ module ps2_keyboard(clk,resetn,ps2_clk,ps2_data,o_seg0,o_seg1,o_seg2,o_seg3,o_se
         8'h22: ascii_code = 8'h58; // X
         8'h35: ascii_code = 8'h59; // Y
         8'h1A: ascii_code = 8'h5A; // Z
-        default: ascii_code = 8'd0; // 其他键ASCII为0（显示灭）
+        default: ascii_code = 8'd0;
       endcase
 		end
 
 		always @(*) begin
 			case (scan_code/16)
-        8'h0:o_seg1 = ~8'b11111101;  // 0：a~f亮，g灭
-        8'h1:o_seg1 = ~8'b01100000;  // 1：b~c亮
-        8'h2:o_seg1 = ~8'b11011010;  // 2：a~b,d~e,g亮
-        8'h3:o_seg1 = ~8'b11110010;  // 3：a~b,c~d,g亮
-        8'h4:o_seg1 = ~8'b01100110;  // 4：b~c,f~g亮
-        8'h5:o_seg1 = ~8'b10110110;  // 5：a,c~d,f~g亮
-        8'h6:o_seg1 = ~8'b10111110;  // 6：a,c~g亮
-        8'h7:o_seg1 = ~8'b11100000;  // 7：a~c亮
-        8'h8:o_seg1 = ~8'b11111110;  // 8：全亮
-        8'h9:o_seg1 = ~8'b11110110;  // 9：a~d,f~g亮
-        8'ha:o_seg1 = ~8'b11101110;  // A：a~c,e~g亮
-        8'hb:o_seg1 = ~8'b00111110;  // B：c~g亮
-        8'hc:o_seg1 = ~8'b10011100;  // C：a,d~f亮
-        8'hd:o_seg1 = ~8'b01111010;  // D：b~e,g亮
-        8'he:o_seg1 = ~8'b10011110;  // E：a,d~g亮
-        8'hf:o_seg1 = ~8'b10001110;  // F：a,e~g亮
+        8'h0:o_seg1 = ~8'b11111101;
+        8'h1:o_seg1 = ~8'b01100000;
+        8'h2:o_seg1 = ~8'b11011010;
+        8'h3:o_seg1 = ~8'b11110010;
+        8'h4:o_seg1 = ~8'b01100110;
+        8'h5:o_seg1 = ~8'b10110110;
+        8'h6:o_seg1 = ~8'b10111110;
+        8'h7:o_seg1 = ~8'b11100000;
+        8'h8:o_seg1 = ~8'b11111110;
+        8'h9:o_seg1 = ~8'b11110110; 
+        8'ha:o_seg1 = ~8'b11101110; 
+        8'hb:o_seg1 = ~8'b00111110;
+        8'hc:o_seg1 = ~8'b10011100;
+        8'hd:o_seg1 = ~8'b01111010;
+        8'he:o_seg1 = ~8'b10011110;
+        8'hf:o_seg1 = ~8'b10001110;
     endcase
 
 		case (scan_code%16)
-        8'h0:o_seg0 = ~8'b11111101;  // 0：a~f亮，g灭
-        8'h1:o_seg0 = ~8'b01100000;  // 1：b~c亮
-        8'h2:o_seg0 = ~8'b11011010;  // 2：a~b,d~e,g亮
-        8'h3:o_seg0 = ~8'b11110010;  // 3：a~b,c~d,g亮
-        8'h4:o_seg0 = ~8'b01100110;  // 4：b~c,f~g亮
-        8'h5:o_seg0 = ~8'b10110110;  // 5：a,c~d,f~g亮
-        8'h6:o_seg0 = ~8'b10111110;  // 6：a,c~g亮
-        8'h7:o_seg0 = ~8'b11100000;  // 7：a~c亮
-        8'h8:o_seg0 = ~8'b11111110;  // 8：全亮
-        8'h9:o_seg0 = ~8'b11110110;  // 9：a~d,f~g亮
-        8'ha:o_seg0 = ~8'b11101110;  // A：a~c,e~g亮
-        8'hb:o_seg0 = ~8'b00111110;  // B：c~g亮
-        8'hc:o_seg0 = ~8'b10011100;  // C：a,d~f亮
-        8'hd:o_seg0 = ~8'b01111010;  // D：b~e,g亮
-        8'he:o_seg0 = ~8'b10011110;  // E：a,d~g亮
-        8'hf:o_seg0 = ~8'b10001110;  // F：a,e~g亮
+        8'h0:o_seg0 = ~8'b11111101;
+        8'h1:o_seg0 = ~8'b01100000;
+        8'h2:o_seg0 = ~8'b11011010;
+        8'h3:o_seg0 = ~8'b11110010;
+        8'h4:o_seg0 = ~8'b01100110;
+        8'h5:o_seg0 = ~8'b10110110;
+        8'h6:o_seg0 = ~8'b10111110;
+        8'h7:o_seg0 = ~8'b11100000;
+        8'h8:o_seg0 = ~8'b11111110;
+        8'h9:o_seg0 = ~8'b11110110; 
+        8'ha:o_seg0 = ~8'b11101110; 
+        8'hb:o_seg0 = ~8'b00111110;
+        8'hc:o_seg0 = ~8'b10011100;
+        8'hd:o_seg0 = ~8'b01111010;
+        8'he:o_seg0 = ~8'b10011110;
+        8'hf:o_seg0 = ~8'b10001110;
     endcase
 
 		case(ascii_code/16)
-				8'h0:o_seg3 = ~8'b11111101;  // 0：a~f亮，g灭
-        8'h1:o_seg3 = ~8'b01100000;  // 1：b~c亮
-        8'h2:o_seg3 = ~8'b11011010;  // 2：a~b,d~e,g亮
-        8'h3:o_seg3 = ~8'b11110010;  // 3：a~b,c~d,g亮
-        8'h4:o_seg3 = ~8'b01100110;  // 4：b~c,f~g亮
-        8'h5:o_seg3 = ~8'b10110110;  // 5：a,c~d,f~g亮
-        8'h6:o_seg3 = ~8'b10111110;  // 6：a,c~g亮
-        8'h7:o_seg3 = ~8'b11100000;  // 7：a~c亮
-        8'h8:o_seg3 = ~8'b11111110;  // 8：全亮
-        8'h9:o_seg3 = ~8'b11110110;  // 9：a~d,f~g亮
-        8'ha:o_seg3 = ~8'b11101110;  // A：a~c,e~g亮
-        8'hb:o_seg3 = ~8'b00111110;  // B：c~g亮
-        8'hc:o_seg3 = ~8'b10011100;  // C：a,d~f亮
-        8'hd:o_seg3 = ~8'b01111010;  // D：b~e,g亮
-        8'he:o_seg3 = ~8'b10011110;  // E：a,d~g亮
-        8'hf:o_seg3 = ~8'b10001110;  // F：a,e~g亮
+				8'h0:o_seg3 = ~8'b11111101;
+        8'h1:o_seg3 = ~8'b01100000;
+        8'h2:o_seg3 = ~8'b11011010;
+        8'h3:o_seg3 = ~8'b11110010;
+        8'h4:o_seg3 = ~8'b01100110;
+        8'h5:o_seg3 = ~8'b10110110;
+        8'h6:o_seg3 = ~8'b10111110;
+        8'h7:o_seg3 = ~8'b11100000;
+        8'h8:o_seg3 = ~8'b11111110;
+        8'h9:o_seg3 = ~8'b11110110;
+        8'ha:o_seg3 = ~8'b11101110;
+        8'hb:o_seg3 = ~8'b00111110;
+        8'hc:o_seg3 = ~8'b10011100;
+        8'hd:o_seg3 = ~8'b01111010;
+        8'he:o_seg3 = ~8'b10011110;
+        8'hf:o_seg3 = ~8'b10001110;
     endcase
 
 		case(ascii_code%16)
-				8'h0:o_seg2 = ~8'b11111101;  // 0：a~f亮，g灭
-        8'h1:o_seg2 = ~8'b01100000;  // 1：b~c亮
-        8'h2:o_seg2 = ~8'b11011010;  // 2：a~b,d~e,g亮
-        8'h3:o_seg2 = ~8'b11110010;  // 3：a~b,c~d,g亮
-        8'h4:o_seg2 = ~8'b01100110;  // 4：b~c,f~g亮
-        8'h5:o_seg2 = ~8'b10110110;  // 5：a,c~d,f~g亮
-        8'h6:o_seg2 = ~8'b10111110;  // 6：a,c~g亮
-        8'h7:o_seg2 = ~8'b11100000;  // 7：a~c亮
-        8'h8:o_seg2 = ~8'b11111110;  // 8：全亮
-        8'h9:o_seg2 = ~8'b11110110;  // 9：a~d,f~g亮
-        8'ha:o_seg2 = ~8'b11101110;  // A：a~c,e~g亮
-        8'hb:o_seg2 = ~8'b00111110;  // B：c~g亮
-        8'hc:o_seg2 = ~8'b10011100;  // C：a,d~f亮
-        8'hd:o_seg2 = ~8'b01111010;  // D：b~e,g亮
-        8'he:o_seg2 = ~8'b10011110;  // E：a,d~g亮
-        8'hf:o_seg2 = ~8'b10001110;  // F：a,e~g亮
+				8'h0:o_seg2 = ~8'b11111101;
+        8'h1:o_seg2 = ~8'b01100000;
+        8'h2:o_seg2 = ~8'b11011010;
+        8'h3:o_seg2 = ~8'b11110010;
+        8'h4:o_seg2 = ~8'b01100110;
+        8'h5:o_seg2 = ~8'b10110110;
+        8'h6:o_seg2 = ~8'b10111110;
+        8'h7:o_seg2 = ~8'b11100000;
+        8'h8:o_seg2 = ~8'b11111110;
+        8'h9:o_seg2 = ~8'b11110110; 
+        8'ha:o_seg2 = ~8'b11101110; 
+        8'hb:o_seg2 = ~8'b00111110;
+        8'hc:o_seg2 = ~8'b10011100;
+        8'hd:o_seg2 = ~8'b01111010;
+        8'he:o_seg2 = ~8'b10011110;
+        8'hf:o_seg2 = ~8'b10001110;
     endcase
 	
 		case(count8/16)
-				8'h0:o_seg5 = ~8'b11111101;  // 0：a~f亮，g灭
-        8'h1:o_seg5 = ~8'b01100000;  // 1：b~c亮
-        8'h2:o_seg5 = ~8'b11011010;  // 2：a~b,d~e,g亮
-        8'h3:o_seg5 = ~8'b11110010;  // 3：a~b,c~d,g亮
-        8'h4:o_seg5 = ~8'b01100110;  // 4：b~c,f~g亮
-        8'h5:o_seg5 = ~8'b10110110;  // 5：a,c~d,f~g亮
-        8'h6:o_seg5 = ~8'b10111110;  // 6：a,c~g亮
-        8'h7:o_seg5 = ~8'b11100000;  // 7：a~c亮
-        8'h8:o_seg5 = ~8'b11111110;  // 8：全亮
-        8'h9:o_seg5 = ~8'b11110110;  // 9：a~d,f~g亮
-        8'ha:o_seg5 = ~8'b11101110;  // A：a~c,e~g亮
-        8'hb:o_seg5 = ~8'b00111110;  // B：c~g亮
-        8'hc:o_seg5 = ~8'b10011100;  // C：a,d~f亮
-        8'hd:o_seg5 = ~8'b01111010;  // D：b~e,g亮
-        8'he:o_seg5 = ~8'b10011110;  // E：a,d~g亮
-        8'hf:o_seg5 = ~8'b10001110;  // F：a,e~g亮
+				8'h0:o_seg5 = ~8'b11111101;
+        8'h1:o_seg5 = ~8'b01100000;
+        8'h2:o_seg5 = ~8'b11011010;
+        8'h3:o_seg5 = ~8'b11110010;
+        8'h4:o_seg5 = ~8'b01100110;
+        8'h5:o_seg5 = ~8'b10110110;
+        8'h6:o_seg5 = ~8'b10111110;
+        8'h7:o_seg5 = ~8'b11100000;
+        8'h8:o_seg5 = ~8'b11111110;
+        8'h9:o_seg5 = ~8'b11110110;
+        8'ha:o_seg5 = ~8'b11101110;
+        8'hb:o_seg5 = ~8'b00111110;
+        8'hc:o_seg5 = ~8'b10011100;
+        8'hd:o_seg5 = ~8'b01111010;
+        8'he:o_seg5 = ~8'b10011110;
+        8'hf:o_seg5 = ~8'b10001110;
     endcase
 
 		case(count8%16)
-				8'h0:o_seg4 = ~8'b11111101;  // 0：a~f亮，g灭
-        8'h1:o_seg4 = ~8'b01100000;  // 1：b~c亮
-        8'h2:o_seg4 = ~8'b11011010;  // 2：a~b,d~e,g亮
-        8'h3:o_seg4 = ~8'b11110010;  // 3：a~b,c~d,g亮
-        8'h4:o_seg4 = ~8'b01100110;  // 4：b~c,f~g亮
-        8'h5:o_seg4 = ~8'b10110110;  // 5：a,c~d,f~g亮
-        8'h6:o_seg4 = ~8'b10111110;  // 6：a,c~g亮
-        8'h7:o_seg4 = ~8'b11100000;  // 7：a~c亮
-        8'h8:o_seg4 = ~8'b11111110;  // 8：全亮
-        8'h9:o_seg4 = ~8'b11110110;  // 9：a~d,f~g亮
-        8'ha:o_seg4 = ~8'b11101110;  // A：a~c,e~g亮
-        8'hb:o_seg4 = ~8'b00111110;  // B：c~g亮
-        8'hc:o_seg4 = ~8'b10011100;  // C：a,d~f亮
-        8'hd:o_seg4 = ~8'b01111010;  // D：b~e,g亮
-        8'he:o_seg4 = ~8'b10011110;  // E：a,d~g亮
-        8'hf:o_seg4 = ~8'b10001110;  // F：a,e~g亮
+				8'h0:o_seg4 = ~8'b11111101;
+        8'h1:o_seg4 = ~8'b01100000;
+        8'h2:o_seg4 = ~8'b11011010;
+        8'h3:o_seg4 = ~8'b11110010;
+        8'h4:o_seg4 = ~8'b01100110;
+        8'h5:o_seg4 = ~8'b10110110;
+        8'h6:o_seg4 = ~8'b10111110;
+        8'h7:o_seg4 = ~8'b11100000;
+        8'h8:o_seg4 = ~8'b11111110;
+        8'h9:o_seg4 = ~8'b11110110; 
+        8'ha:o_seg4 = ~8'b11101110; 
+        8'hb:o_seg4 = ~8'b00111110;
+        8'hc:o_seg4 = ~8'b10011100;
+        8'hd:o_seg4 = ~8'b01111010;
+        8'he:o_seg4 = ~8'b10011110;
+        8'hf:o_seg4 = ~8'b10001110;
     endcase
 
 
